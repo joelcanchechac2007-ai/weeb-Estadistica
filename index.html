@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Web App Probabilidad y Estadística</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body{
+background:#0b1120;
+color:white;
+font-family:Arial;
+margin:20px;
+}
+h1{
+text-align:center;
+}
+.section{
+background:#111827;
+padding:15px;
+margin-top:20px;
+border-radius:10px;
+}
+input,button{
+padding:6px;
+margin:5px;
+border-radius:5px;
+border:none;
+}
+button{
+background:#2563eb;
+color:white;
+cursor:pointer;
+}
+table{
+width:100%;
+border-collapse:collapse;
+margin-top:10px;
+}
+th,td{
+border:1px solid #374151;
+padding:5px;
+text-align:center;
+}
+canvas{
+background:white;
+margin-top:15px;
+}
+</style>
+</head>
+<body>
+
+<h1>Web App Probabilidad y Estadística</h1>
+
+<div class="section">
+<h2>Ingreso de datos (mínimo 20)</h2>
+<input type="text" id="datos"
+value="18,45,67,89,23,56,78,12,34,90,44,55,66,77,88,99,100,32,21,73,84,95">
+<button onclick="procesar()">Calcular</button>
+<button onclick="aleatorios()">Datos aleatorios</button>
+</div>
+
+<div class="section">
+<h2>Parámetros</h2>
+<p id="estadisticas"></p>
+</div>
+
+<div class="section">
+<h2>Tabla de frecuencias</h2>
+<div id="tablaFrecuencia"></div>
+</div>
+
+<div class="section">
+<h2>Gráficas</h2>
+<canvas id="histograma"></canvas>
+<canvas id="poligono"></canvas>
+<canvas id="ojiva"></canvas>
+<canvas id="pareto"></canvas>
+</div>
+
+<div class="section">
+<h2>Diagrama de Tallo y Hoja</h2>
+<pre id="talloHoja"></pre>
+</div>
+
+<div class="section">
+<h2>Conjuntos</h2>
+<input type="text" id="A" placeholder="1,2,3,4">
+<input type="text" id="B" placeholder="3,4,5,6">
+<button onclick="operarConjuntos()">Calcular</button>
+<p id="resultadoConjuntos"></p>
+</div>
+
+<div class="section">
+<h2>Probabilidad</h2>
+<input type="number" id="evento">
+<button onclick="probabilidad()">Calcular</button>
+<p id="resultadoProb"></p>
+</div>
+
+<div class="section">
+<h2>Regla multiplicativa</h2>
+<p>Ejemplo: 3 camisas y 2 pantalones</p>
+<p>Total combinaciones = 3 × 2 = 6</p>
+</div>
+
+<div class="section">
+<h2>Permutaciones y Combinaciones</h2>
+<input type="number" id="n" placeholder="n">
+<input type="number" id="r" placeholder="r">
+<button onclick="permComb()">Calcular</button>
+<p id="resultadoPC"></p>
+</div>
+
+<script>
+let datos=[];
+
+function aleatorios(){
+datos=[];
+for(let i=0;i<25;i++){
+datos.push(Math.floor(Math.random()*100));
+}
+document.getElementById("datos").value=datos.join(",");
+procesar();
+}
+
+function procesar(){
+datos=document.getElementById("datos").value.split(",").map(Number);
+datos.sort((a,b)=>a-b);
+
+let n=datos.length;
+let media=datos.reduce((a,b)=>a+b)/n;
+let minimo=Math.min(...datos);
+let maximo=Math.max(...datos);
+let rango=maximo-minimo;
+
+document.getElementById("estadisticas").innerHTML=
+`Media: ${media.toFixed(2)} |
+Mínimo: ${minimo} |
+Máximo: ${maximo} |
+Rango: ${rango}`;
+
+tablaFrecuencias();
+talloHoja();
+}
+
+function tablaFrecuencias(){
+let n=datos.length;
+let k=Math.round(Math.sqrt(n));
+let min=Math.min(...datos);
+let max=Math.max(...datos);
+let rango=max-min;
+let amplitud=Math.ceil(rango/k);
+
+let tabla="<table><tr><th>Clase</th><th>fi</th><th>fr</th><th>Fi</th><th>Fr</th></tr>";
+let Fi=0;
+
+let labels=[],frecuencias=[],acumuladas=[];
+
+for(let i=0;i<k;i++){
+let li=min+i*amplitud;
+let ls=li+amplitud;
+let fi=datos.filter(x=>x>=li && x<ls).length;
+Fi+=fi;
+let fr=fi/n;
+let Fr=Fi/n;
+
+tabla+=`<tr>
+<td>${li}-${ls}</td>
+<td>${fi}</td>
+<td>${(fr*100).toFixed(2)}%</td>
+<td>${Fi}</td>
+<td>${(Fr*100).toFixed(2)}%</td>
+</tr>`;
+
+labels.push(`${li}-${ls}`);
+frecuencias.push(fi);
+acumuladas.push(Fi);
+}
+
+tabla+="</table>";
+document.getElementById("tablaFrecuencia").innerHTML=tabla;
+
+graficas(labels,frecuencias,acumuladas);
+}
+
+function graficas(labels,frecuencias,acumuladas){
+new Chart(document.getElementById("histograma"),{
+type:"bar",
+data:{labels:labels,datasets:[{label:"fi",data:frecuencias}]}
+});
+new Chart(document.getElementById("poligono"),{
+type:"line",
+data:{labels:labels,datasets:[{label:"Polígono",data:frecuencias}]}
+});
+new Chart(document.getElementById("ojiva"),{
+type:"line",
+data:{labels:labels,datasets:[{label:"Ojiva",data:acumuladas}]}
+});
+new Chart(document.getElementById("pareto"),{
+type:"bar",
+data:{labels:labels,datasets:[{label:"Pareto",data:frecuencias}]}
+});
+}
+
+function talloHoja(){
+let resultado="";
+datos.forEach(num=>{
+let tallo=Math.floor(num/10);
+let hoja=num%10;
+resultado+=`${tallo} | ${hoja}\n`;
+});
+document.getElementById("talloHoja").textContent=resultado;
+}
+
+function operarConjuntos(){
+let A=document.getElementById("A").value.split(",").map(Number);
+let B=document.getElementById("B").value.split(",").map(Number);
+
+let union=[...new Set([...A,...B])];
+let inter=A.filter(x=>B.includes(x));
+let diferencia=A.filter(x=>!B.includes(x));
+
+document.getElementById("resultadoConjuntos").innerHTML=
+`Unión: ${union}<br>
+Intersección: ${inter}<br>
+A - B: ${diferencia}`;
+}
+
+function probabilidad(){
+let valor=Number(document.getElementById("evento").value);
+let ocurrencias=datos.filter(x=>x===valor).length;
+let p=ocurrencias/datos.length;
+document.getElementById("resultadoProb").innerHTML=
+`P(${valor})=${p.toFixed(3)}`;
+}
+
+function factorial(x){
+if(x<=1) return 1;
+return x*factorial(x-1);
+}
+
+function permComb(){
+let n=Number(document.getElementById("n").value);
+let r=Number(document.getElementById("r").value);
+let perm=factorial(n)/factorial(n-r);
+let comb=factorial(n)/(factorial(r)*factorial(n-r));
+document.getElementById("resultadoPC").innerHTML=
+`Permutaciones: ${perm}<br>
+Combinaciones: ${comb}`;
+}
+</script>
+
+</body>
+</html> 
